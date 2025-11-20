@@ -28,7 +28,8 @@ public class Main {
                     break;
                 case 2:
                     register(sc, con);
-                    break;
+       
+               break;
                 case 3:
                     System.out.println("Exiting system...");
                     sc.close();

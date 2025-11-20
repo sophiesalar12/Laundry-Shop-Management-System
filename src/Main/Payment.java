@@ -7,7 +7,6 @@ import java.util.Scanner;
 
 public class Payment {
 
-
     public void viewPayments(dbConnect con) {
         String Query = "SELECT * FROM tbl_payment";
         String[] headers = {"Payment ID", "Order ID", "Amount Paid", "Payment Date"};
@@ -15,7 +14,6 @@ public class Payment {
         con.viewRecords(Query, headers, cols);
     }
 
-   
     public void managePayments(Scanner sc, dbConnect con) {
         int choice;
         do {
@@ -52,7 +50,6 @@ public class Payment {
         } while (choice != 5);
     }
 
-   
     public void managePaymentsForStaff(Scanner sc, dbConnect con) {
         int choice;
         do {
@@ -86,17 +83,17 @@ public class Payment {
         Order order = new Order();
         order.viewOrders(con);
 
-        
         System.out.print("Enter Order ID : ");
         String oid = sc.nextLine();
 
-        
         String qry = "SELECT total_amount FROM tbl_order WHERE O_id = ?";
         List<Map<String, Object>> res = con.fetchRecords(qry, oid);
+
         if (res.isEmpty() || res.get(0).get("total_amount") == null) {
             System.out.println("Order not found or has no total. Create order first.");
             return;
         }
+
         double total = Double.parseDouble(res.get(0).get("total_amount").toString());
         System.out.printf("Order total = %.2f\n", total);
 
@@ -107,14 +104,25 @@ public class Payment {
         String date = sc.nextLine();
         if (date.trim().isEmpty()) date = java.time.LocalDate.now().toString();
 
-        String sql = "INSERT INTO tbl_payment (amount_paid, payment_date) VALUES (?, ?)";
-        con.addRecord(sql, amt, date);
+
+        String sql = "INSERT INTO tbl_payment (O_id, amount_paid, payment_date) VALUES (?, ?, ?)";
+        con.addRecord(sql, oid, amt, date);
+
+
+        List<Map<String, Object>> payRes = con.fetchRecords(
+                "SELECT P_id FROM tbl_payment ORDER BY P_id DESC LIMIT 1"
+        );
+        String paymentId = payRes.get(0).get("P_id").toString();
+
 
         if (Math.abs(amt - total) < 0.01) {
             String upd = "UPDATE tbl_order SET status = ? WHERE O_id = ?";
             con.updateRecord(upd, "Completed", oid);
             System.out.println("Order marked as Completed (full payment).");
         }
+
+
+        printReceipt(paymentId, oid, amt, total, date);
     }
 
     public void updatePayment(Scanner sc, dbConnect con) {
@@ -140,4 +148,28 @@ public class Payment {
             con.deleteRecord(del, pid);
         }
     }
+
+
+    public void printReceipt(String paymentId, String orderId, double amount, double total, String date) {
+
+        System.out.println("\n=======================================");
+        System.out.println("              PAYMENT RECEIPT          ");
+        System.out.println("=======================================");
+
+        System.out.println("Receipt No.: " + paymentId);
+        System.out.println("Order ID    : " + orderId);
+        System.out.println("Total Amount: ₱" + String.format("%.2f", total));
+        System.out.println("Amount Paid : ₱" + String.format("%.2f", amount));
+
+        double change = amount - total;
+        if (change < 0) change = 0;
+
+        System.out.println("Change      : ₱" + String.format("%.2f", change));
+        System.out.println("Payment Date: " + date);
+
+        System.out.println("---------------------------------------");
+        System.out.println("         THANK YOU !!    ");
+        System.out.println("=======================================\n");
+    }
+
 }
